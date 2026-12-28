@@ -14,7 +14,7 @@ The suite covers Free Wi-Fi, Hotel, combined filters, case-insensitive exact mat
 
 ## Document content quality
 
-The requested final output document was not identified, even after clarification. **Its content quality has not been verified.** The pull-request document is an unfilled template, not a final output.
+The requested final output document was not identified, even after clarification. **Its content quality has not been verified.** The pull-request document is guidance for a future PR, not the unidentified final output.
 
 As a reference check, [requirements.md](./requirements.md) was compared with the Jira issue description previously retrieved in this session: it identifies the issue key and the Free Wi-Fi and Hotel user story and distinguishes inferred acceptance criteria from repository conventions. Its acceptance criteria say results include *only* matching records but do not explicitly state that **all** matching records must be retained. This completeness ambiguity and the unspecified output document require follow-up; this reference check does not substitute for checking the requested final document.
 
