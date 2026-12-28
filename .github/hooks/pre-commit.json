@@ -1,0 +1,7 @@
+{
+  "name": "accommodation-search-pre-commit",
+  "description": "Run focused validation before source changes are committed",
+  "commands": [
+    "npm test"
+  ]
+}

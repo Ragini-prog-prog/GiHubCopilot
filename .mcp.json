@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "github-git": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/x/git",
+      "tools": ["*"]
+    },
+    "github-repos": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/x/repos",
+      "tools": ["*"]
+    },
+    "github-pull-requests": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/x/pull_requests",
+      "tools": ["*"]
+    },
+    "atlassian-jira": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["scripts/start-jira-mcp.js"],
+      "tools": ["jira_get_issue"]
+    }
+  }
+}
