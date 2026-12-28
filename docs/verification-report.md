@@ -1,31 +1,35 @@
-# Verification report
+# Verification report — Stage 7
 
-## Code verification
+## Scope
 
-| Area | Command or check | Result |
-|---|---|---|
-| Unit and service/panel integration | `.venv\Scripts\python.exe -m unittest discover -s tests -v` | Passed: 15 tests, 0 failures (12 unit, 3 integration). |
-| New Python test files | Pylance file syntax checks | Passed: no syntax errors in either test file. |
-| Jira MCP launcher | `node --check scripts\start-jira-mcp.js` | Passed: syntax only; connection not tested. |
+Verified the selected mixed-case/surrounding-whitespace Free Wi-Fi + Hotel regression, the existing unit and integration suites, and the local SDLC orchestrator/checkpoint state. No production code, tests, checkpoint, or external resources were changed.
 
-The test run used the workspace virtual environment with Python 3.15.0. No other Python versions were verified.
+## Commands and actual results
 
-The suite covers Free Wi-Fi, Hotel, combined filters, case-insensitive exact matching, amenity AND, property-type OR, group AND, result order, no matches, empty input, missing record fields, input immutability, and a callback applying changed and cleared criteria to a caller-supplied original set. The callback test does not verify a real controller or rendered UI.
+| Command | Actual output / result |
+|---|---|
+| `$env:PYTHONDONTWRITEBYTECODE='1'; .\.venv\Scripts\python.exe -m unittest tests.unit.test_filter_utils.FilterAccommodationsTests.test_combined_filters_normalize_case_and_surrounding_whitespace -v` | Passed: `Ran 1 test in 0.000s`, `OK`. The positive hotel match and separate amenity/type nonmatches are covered. |
+| `$env:PYTHONDONTWRITEBYTECODE='1'; .\.venv\Scripts\python.exe -m unittest discover -s tests -v` | Passed: `Ran 16 tests in 0.001s`, `OK` — 13 unit tests and 3 integration tests. |
+| `$env:PYTHONDONTWRITEBYTECODE='1'; .\.venv\Scripts\python.exe -c "import json,pathlib; p=pathlib.Path('checkpoint.json'); d=json.loads(p.read_text(encoding='utf-8')); required={'schema_version','issue','scenario','branch','current_stage','status','decisions'}; assert required <= d.keys(), 'missing top-level keys'; assert d['schema_version']==1; assert d['issue']=='EPMCDMETST-84196'; assert d['scenario']=='Match Free Wi-Fi and Hotel despite surrounding whitespace and case differences.'; assert d['current_stage']=='verification'; assert isinstance(d['decisions'],list); print('checkpoint.json: valid JSON; required fields and selected run match; current_stage=verification; prior decisions='+str(len(d['decisions']))+'; file not modified')"` | Passed. Output: `checkpoint.json: valid JSON; required fields and selected run match; current_stage=verification; prior decisions=6; file not modified`. The checkpoint was read only. |
 
-## Document content quality
+The full suite exercises amenity and property-type filtering, combined criteria, normalization, exact matching, filter-group semantics, ordering, empty/no-match cases, missing fields, immutability, service integration, and callback behavior. The integration tests exercise only the local callback/service scaffold.
 
-The requested final output document was not identified, even after clarification. **Its content quality has not been verified.** The pull-request document is an unfilled template, not a final output.
+## Requirements and architecture document review
 
-As a reference check, [requirements.md](./requirements.md) was compared with the Jira issue description previously retrieved in this session: it identifies the issue key and the Free Wi-Fi and Hotel user story and distinguishes inferred acceptance criteria from repository conventions. Its acceptance criteria say results include *only* matching records but do not explicitly state that **all** matching records must be retained. This completeness ambiguity and the unspecified output document require follow-up; this reference check does not substitute for checking the requested final document.
+- `docs/requirements.md` identifies the Free Wi-Fi/Hotel scenario and labels mixed-case/whitespace behavior as user-selected, noting Jira does not explicitly require it. This is consistent with the implemented regression test and does not overstate the Jira criteria.
+- `docs/architecture.md` describes the current pure utility/service boundaries, local data shapes, normalization, and missing UI/controller/external data integration. The focused test follows its narrow regression scope without production changes. The traceability row was updated after verification to reflect the existing test.
+- `docs/pr-template.md` is explicitly a **Draft pull request** template with a proposed file inventory; it is not a checked final PR. Its recorded evidence says 15 tests, whereas this run passed 16, and it retains older statements that the final output document was unidentified. No final PR document or PR review was provided, so no final PR is claimed to have been checked.
 
-## Known issues and unverified areas
+These document checks compare the named local documents to the implementation and test evidence; they do not independently verify Jira or an external repository.
 
-- The previous code review found malformed filter criteria can be silently ignored and non-list results can appear as successful empty results. Their error-handling policy remains unresolved; these cases are not asserted as approved behavior by the new tests.
-- No rendered UI, real controller, external accommodation data service, or confirmed pagination contract exists in this scaffold. Browser/Playwright, accessibility, API failure, real not-found, stale-response, and end-to-end checks remain unverified.
-- The callback integration test uses a caller-supplied complete set; it does not establish that production results are complete.
-- Locale-sensitive matching, unsupported option behavior, malformed-record policy, dependency vulnerability scanning, and a live Jira connection were not verified.
-- The design review's approval and data-contract blockers remain open; passing these tests does not establish release readiness.
+## Orchestrator and unresolved verification
 
-## Historical baseline
+The local orchestrator instructions prescribe eight ordered stages and require explicit host approval/handoff and checkpoint recording. The checkpoint parses and matches this selected issue/scenario at `current_stage: verification` with six earlier approvals. It was not advanced or modified.
 
-Before migration, `npm.cmd test` passed 6 JavaScript tests. After migration, a previous `npm.cmd test` run passed 10 Python tests with the Python environment on `PATH`. The original `npm test` invocation in PowerShell failed because `npm.ps1` script execution was disabled.
+**Host-specific handoff behavior remains unverified:** this session used structured approval questions and recorded decisions in the checkpoint, but did not exercise VS Code agent handoff buttons or automatic routing. No stage 8 work was performed.
+
+Also unverified: a rendered UI, real controller, live data source/API, pagination or result completeness, accessibility, live Jira state, external host approval behavior, and final PR contents. Existing data-contract, malformed-input, supported-option, and locale-policy questions remain open. Passing local tests does not resolve these items or establish release readiness.
+
+## Historical checks
+
+The previous report recorded 15 passing Python tests, successful Pylance syntax checks for the Python test files, and a successful `node --check scripts\start-jira-mcp.js` syntax check. The Jira launcher connection and other Python versions were not verified by those checks.

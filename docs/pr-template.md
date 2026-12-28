@@ -1,65 +1,56 @@
-# Draft pull request: Accommodation search filtering
+# Draft pull request: Free Wi-Fi/Hotel whitespace normalization regression
 
 ## Summary
 
-This change migrates the accommodation filtering scaffold and its tests to Python while preserving the Free Wi-Fi and Hotel filtering workflow. It also documents requirements and design decisions and provides agents and skills for the SDLC workflow; the real UI and data integration remain future work.
+Adds a focused regression test confirming that the existing accommodation filter matches Free Wi-Fi and Hotel values despite case differences and surrounding whitespace, including negative cases for each filter. Adds an eight-stage human-approval workflow and documents its limitations and verification evidence.
 
-Jira: [EPMCDMETST-84196](https://jiraeu.epam.com/browse/EPMCDMETST-84196).
+## Branch and scope
 
-## Changes Made
+- Base: `main`
+- Source: `feature/hitl-whitespace-scenario`
+- The unrelated `.vscode/settings.json` modification is intentionally excluded. `checkpoint.json` is local workflow/run-state data and is not proposed for this PR.
 
-The local workspace is not a Git repository, so the following is a **proposed file inventory**, not a verified added/modified diff. Confirm every file and classification against the eventual PR base; do not include `.env` or `.venv`.
+## Changes made
 
-- `src/__init__.py` - expose the Python scaffold's public API.
-- `src/components/__init__.py` and `src/components/filter_panel.py` - provide the callback-only filter panel.
-- `src/services/__init__.py` and `src/services/accommodation_service.py` - provide the filtering service boundary.
-- `src/utils/__init__.py` and `src/utils/filter_utils.py` - implement pure amenity and property-type filtering.
-- `tests/__init__.py`, `tests/unit/__init__.py`, and `tests/integration/__init__.py` - make the test directories discoverable.
-- `tests/unit/test_filter_utils.py` - verify filter behavior and input edge cases.
-- `tests/integration/test_accommodation_search.py` - verify service and callback integration.
-- `package.json` - run Python tests and retain ES module support for the Jira launcher.
-- `README.md` - document the Python scaffold and test command.
-- `.gitignore` and `.env.example` - exclude local secrets and environment artifacts and provide a credential-free configuration template.
-- `.mcp.json`, `.vscode/settings.json`, and `scripts/start-jira-mcp.js` - configure MCP connections and the local Jira launcher.
-- `.github/copilot-instructions.md` - align workspace guidance with the Python test setup.
-- `.github/agents/requirements-agent.agent.md`, `.github/agents/architecture-agent.agent.md`, `.github/agents/design-reviewer.agent.md`, and `.github/agents/implementation-planning.agent.md` - define requirements, architecture, design-review, and planning roles.
-- `.github/agents/implementation-agent.agent.md`, `.github/agents/code-reviewer.agent.md`, `.github/agents/verify.agent.md`, and `.github/agents/pull-request.agent.md` - define implementation, peer-review, verification, and PR roles.
-- `.github/skills/requirements-engineering/SKILL.md`, `.github/skills/architecture-recommendation/SKILL.md`, `.github/skills/design-review/SKILL.md`, and `.github/skills/implementation-planning/SKILL.md` - define requirements-through-planning workflows.
-- `.github/skills/accommodation-filtering/SKILL.md`, `.github/skills/code-review/SKILL.md`, `.github/skills/verification/SKILL.md`, and `.github/skills/pull-request/SKILL.md` - define implementation and review-through-PR workflows.
-- `.github/hooks/pre-commit.json` - retain the existing test hook configuration; verify its inclusion against the actual diff.
-- `.github/prompts/design-review.prompt.md`, `.github/prompts/implement-feature.prompt.md`, and `.github/prompts/verify-change.prompt.md` - retain existing workflow prompts; verify their inclusion against the actual diff.
-- `docs/requirements.md` - record the Jira story and traceable acceptance criteria.
-- `docs/architecture.md` and `docs/design-review.md` - record the proposed architecture and unresolved findings.
-- `docs/impl-plan.md` and `docs/implementation-notes.md` - record dependencies, implementation status, and limitations.
-- `docs/verification-report.md` - record test evidence and unverified areas.
-- `docs/pr-template.md` and `CHANGELOG.md` - provide this draft PR description and unreleased changelog.
+| File | Change |
+|---|---|
+| `README.md` | Document the human-approved workflow and host-dependent handoff behavior. |
+| `docs/architecture.md` | Record the regression scope and traceability. |
+| `docs/design-review.md` | Record the review and unresolved risks. |
+| `docs/impl-plan.md` | Record the regression-test plan and status. |
+| `docs/implementation-notes.md` | Record the added test and its results. |
+| `docs/requirements.md` | Identify the scenario as user-selected, not an explicit Jira requirement. |
+| `docs/verification-report.md` | Record verification evidence and limitations. |
+| `tests/unit/test_filter_utils.py` | Test case and whitespace normalization, with a match and separate nonmatches. |
+| `.github/agents/sdlc-orchestrator.agent.md` | Add orchestrator role instructions. |
+| `.github/skills/sdlc-orchestration/SKILL.md` | Add stage, checkpoint, and approval instructions. |
+| `docs/pr-template.md` | Document the change, evidence, and reviewer checklist. |
+| `CHANGELOG.md` | Record the regression and workflow changes. |
 
-## Test Evidence
+## Test evidence
 
-Run in the workspace virtual environment with Python 3.15.0:
+Executed locally:
 
 ```text
-& '.\.venv\Scripts\python.exe' -m unittest discover -s tests -v
-Ran 15 tests in 0.000s
+$env:PYTHONDONTWRITEBYTECODE='1'; .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+Ran 16 tests in 0.001s
 OK
 ```
 
-See [verification-report.md](./verification-report.md) for the test scope and limitations. No CI results are available.
+The suite contains 13 unit tests and 3 integration tests. The integration coverage exercises only the local callback/service scaffold. No CI result is available.
 
-## Known Limitations
+## Known limitations and risks
 
-- No rendered UI, production controller, or external accommodation service was found; Playwright, browser accessibility, real API failures, and end-to-end flows remain unverified.
-- Result-set completeness, pagination, supported options, invalid-input behavior, and locale policy are unresolved. Malformed criteria may be ignored and invalid result sets may appear empty.
-- The design review does not yet approve end-to-end implementation; security and dependency vulnerability audits remain outstanding.
-- The requested final output document was not identified, so its content quality remains unverified.
-- The target GitHub repository has no base branch, this workspace has no Git history, and prior write attempts returned 404. A valid diff and write access must be verified before creating the PR.
+- Host-specific approval controls, VS Code handoff buttons, and automatic agent routing were not exercised; host handoffs remain unverified.
+- There is no rendered UI, production controller, live accommodation data source/API, or confirmed pagination/result-completeness contract. UI, Playwright, accessibility, live integration, and end-to-end behavior remain unverified.
+- Data/source contracts, malformed-input and invalid-result policies, supported options, locale-sensitive matching, and other design-review risks remain unresolved. This regression does not resolve them or establish release readiness.
+- No CI result or reviewer approval is claimed.
 
-## Reviewer Checklist
+## Reviewer checklist
 
-- [ ] Confirm the target repository, base branch, source branch, and complete file-by-file diff.
-- [ ] Review requirements traceability and resolve the open design and result-completeness decisions.
-- [ ] Review invalid-input handling, missing-field behavior, and outstanding security concerns.
-- [ ] Run unit and integration tests and review actual test evidence.
-- [ ] Verify UI, Playwright, accessibility, and external integration when those components exist.
-- [ ] Review dependency pinning, vulnerability audit results, and secret exclusion.
-- [ ] Confirm changelog accuracy and document remaining risks before approval.
+- [ ] Confirm the target repository, base/source branches, and final committed file diff.
+- [ ] Review the selected behavior and confirm whether whitespace normalization is an intended requirement.
+- [ ] Review test coverage and independently verify the recorded test evidence.
+- [ ] Resolve or explicitly accept the outstanding data-contract, input-validation, option, and locale risks.
+- [ ] Verify host handoffs, UI/accessibility, and external integration when those capabilities are available.
+- [ ] Confirm excluded local/unrelated files stay out of the PR and review the final changelog.

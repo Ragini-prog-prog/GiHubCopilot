@@ -38,6 +38,21 @@ class FilterAccommodationsTests(unittest.TestCase):
         )
         self.assertEqual(len(result), 2)
 
+    def test_combined_filters_normalize_case_and_surrounding_whitespace(self):
+        records = [
+            {"id": "match", "propertyType": " HoTeL ", "amenities": [" FrEe Wi-Fi "]},
+            {"id": "wrong-amenity", "propertyType": " hOtEl ", "amenities": [" PoOl "]},
+            {
+                "id": "wrong-type",
+                "propertyType": " ApArTmEnT ",
+                "amenities": [" fReE wI-fI "],
+            },
+        ]
+        result = filter_accommodations(
+            records, {"amenities": ["  fReE wI-fI  "], "propertyTypes": ["  hOtEl  "]}
+        )
+        self.assertEqual([item["id"] for item in result], ["match"])
+
     def test_property_types_use_or_and_preserve_order(self):
         result = filter_accommodations(
             self.accommodations, {"propertyTypes": ["Hotel"]}
