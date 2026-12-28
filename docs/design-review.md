@@ -34,3 +34,24 @@ Reviewed [requirements.md](./requirements.md), [architecture.md](./architecture.
 - [ ] Rendered UI, accessibility, and integration behavior verified.
 - [ ] Performance validated using representative result sets.
 - [ ] Security of the eventual external integration and rendering verified.
+
+## Stage 3 — approved architecture and selected Free Wi-Fi/Hotel whitespace case
+
+**Scope reviewed:** The approved architecture and requirements for the `Free Wi-Fi` amenity, `Hotel`
+property type, combined AND behavior, and the selected mixed-case/surrounding-whitespace record
+and criteria scenario. The existing pure utility and unit/integration sources listed above were
+rechecked. No source, test, checkpoint, or external file was changed; no tests were run.
+
+| ID | Severity | Evidence and impact | Disposition |
+|---|---|---|---|
+| DR-S3-01 | Major | `src/utils/filter_utils.py` trims and lowercases string values, so the selected implementation path appears capable of matching `"  FREE WI-FI  "` to `" Free Wi-Fi "` and `"  HOTEL "` to `" Hotel "`. However, `tests/unit/test_filter_utils.py` verifies case-insensitive matching without whitespace and does not cover whitespace in both criteria and record fields for a hotel that also fails the amenity or property-type side. The behavior required for the selected workflow is therefore not directly evidenced. | Add only a focused unit test, when implementation work resumes, for mixed case and surrounding whitespace in both filter criteria and record fields, retaining a positive hotel/Free Wi-Fi match and a negative case for each active filter. No implementation change is required by this review. |
+
+**Existing unresolved risks (not resolved by this stage):** Complete/paginated result scope,
+the actual record and source contracts, malformed-record and invalid-criteria policy, supported
+option values, UI/accessibility integration, asynchronous stale responses, and locale-sensitive
+case behavior remain open as recorded by DR-01 through DR-07. In particular, DR-02 and DR-03
+describe risks that the selected whitespace case does not establish or change.
+
+**What remains unverified:** Direct execution of the selected scenario, stakeholder agreement on
+whitespace handling because Jira does not specify it, the rendered UI and callback integration,
+complete result retrieval, and any external data contract or accessibility requirement.

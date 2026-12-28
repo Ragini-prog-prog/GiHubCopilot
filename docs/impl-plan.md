@@ -42,3 +42,12 @@ The current Python scaffold has a pure filter utility, a service that delegates 
 - **Implementation path:** after the applicable decisions and approval, P1-1 and P1-2 can proceed in parallel; P1-3 depends on both, and P1-4 depends on P1-3.
 - **Conditional integration:** P1-2 may be a validated supplied-results boundary rather than a new external service. Source-side filtering is conditional on P0-1; no API contract is assumed here.
 - **Release checks:** P2-1 and P2-2 can run after their listed prerequisites; P2-3 depends on both. Git commit or PR work also requires a usable repository and write permissions, which remain unresolved for this workspace.
+
+## Stage 4 — selected mixed-case and whitespace regression
+
+| ID | Task and expected outcome | Prerequisites | Status / blockers |
+|---|---|---|---|
+| S4-1 | Add one focused unit test in `tests/unit/test_filter_utils.py` for the approved scenario: criteria and record values for `Free Wi-Fi` and `Hotel` contain mixed case and surrounding whitespace; a hotel with Free Wi-Fi matches, and negative cases for the amenity side and property-type side are excluded. Preserve the existing utility behavior and do not change `src/`. | Plan approval | Complete: focused test added; no production changes. |
+| S4-2 | Run the focused unit test and the existing full unit and integration suite. Record actual pass/fail evidence; do not expand UI, data-source, or controller work. | S4-1 | Complete: focused test passed; full suite passed 16 tests. See implementation notes for commands and results. |
+
+**External blockers for this limited scenario:** None identified. Existing source/UI/data/locale blockers recorded in P0 and DR-01 through DR-07 remain open but are not prerequisites for the focused in-memory regression test. No API, UI host, or source change is planned. The existing integration suite remains part of verification; no duplicate integration test is proposed for this unchanged behavior.

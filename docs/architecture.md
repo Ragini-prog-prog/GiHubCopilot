@@ -45,6 +45,8 @@ The diagram shows the proposed acquisition path only if an external data source 
 
 The existing utility expects a list of records with an `amenities` list and `propertyType` string, and criteria with `amenities` and `propertyTypes` lists. These are **local scaffold shapes**, not a confirmed external API contract. Its current normalization trims strings and uses Python's Unicode lowercase operation; valid criteria use exact normalized matching. This is not locale-aware and may differ from the former JavaScript implementation in some locales. Multiple amenities use AND, property types use OR, and the two groups use AND. Empty criteria leave the result set unfiltered.
 
+For the user-selected Free Wi-Fi/Hotel regression scenario, retain this existing normalization in the pure utility; no new component or production behavior is proposed. Add focused unit coverage for case and surrounding whitespace in criteria and record fields, including records that fail one of the two active filters. Jira does not explicitly require whitespace handling.
+
 ## Technology choices and alternatives
 
 - **Python modules:** use framework-neutral application modules and avoid adding a framework before the UI host is known. The Jira MCP launcher remains a separate Node.js ES module.
@@ -59,6 +61,7 @@ The existing utility expects a list of records with an `amenities` list and `pro
 | `Free Wi-Fi` filter | Controller supplies amenity criteria to the pure utility. | Unit test matching and non-matching records. |
 | `Hotel` filter | Controller supplies property-type criteria to the pure utility. | Unit test matching and non-matching records. |
 | Both filters | Utility combines amenity and property-type groups with AND. | Unit and workflow integration tests for matching both. |
+| Selected whitespace and case regression | Existing normalization applies to criteria and record fields before exact matching. | Unit test for combined Free Wi-Fi/Hotel matching, including nonmatches. |
 | Repository matching and combination conventions | Utility performs case-insensitive exact matching, amenity AND, and property-type OR. | Unit tests for casing and multiple selections; verify preserved input order. |
 | Existing behavior | Filtering accepts empty criteria and reuses the supplied result set. | Unit and integration tests for no active filters. |
 

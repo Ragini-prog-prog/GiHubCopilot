@@ -11,3 +11,9 @@
 
 - A rendered UI, real accommodation data source, and Playwright coverage are not yet available.
 - Input validation, result-set completeness, accessibility, and other review findings remain open; see [verification report](docs/verification-report.md).
+
+### Workflow and regression
+
+- Added an orchestrator instruction set for an eight-stage human-approved workflow with local decision recording.
+- Added a focused Free Wi-Fi/Hotel case-and-whitespace regression test. The unit and integration suite passed 16 tests (13 unit, 3 integration).
+- Host-specific handoffs remain unverified. UI, live data/API integration, pagination/result completeness, accessibility, locale policy, and malformed-input/data-contract risks remain unresolved; see [draft PR description](docs/pr-template.md) and [verification report](docs/verification-report.md).

@@ -14,3 +14,10 @@
 - Non-list result sets still return an empty list; explicit `None` criteria raise an error. Boundary validation and unsupported option handling remain open as described in the design review.
 - Python `str.lower()` is not locale-aware and may differ from the former JavaScript `toLocaleLowerCase()` in some locales. A locale policy is still outstanding.
 - Python Playwright tests are deferred until a real UI exists. The original implementation-plan blockers remain open.
+
+## Stage 5 — selected normalization regression
+
+- Added one unit test for mixed case and surrounding whitespace in both Free Wi-Fi/Hotel criteria and record fields. It checks a match and independent amenity and property-type nonmatches; production code is unchanged.
+- With `PYTHONDONTWRITEBYTECODE=1`, `.\.venv\Scripts\python.exe -m unittest tests.unit.test_filter_utils.FilterAccommodationsTests.test_combined_filters_normalize_case_and_surrounding_whitespace -v` passed: `Ran 1 test in 0.000s`, `OK`.
+- With the same environment setting, `.\.venv\Scripts\python.exe -m unittest discover -s tests -v` passed: `Ran 16 tests in 0.001s`, `OK`.
+- The existing source, UI, data-contract, invalid-input, supported-option, and locale decisions remain open; this regression does not resolve them.

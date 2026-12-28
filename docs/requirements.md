@@ -30,6 +30,10 @@ The issue does not include detailed acceptance criteria. The following criteria 
 2. **Property-type filter:** Given accommodation search results, when `Hotel` is active, the results include only accommodations matching that property type.
 3. **Combined filters:** Given both filters are active, the results include only accommodations matching both `Free Wi-Fi` and `Hotel`.
 
+### User-selected regression scenario
+
+Given a hotel with Free Wi-Fi, when both filter values or record values have surrounding whitespace and different letter casing, the hotel still matches both filters. This scenario was selected for the current test workflow; Jira does not explicitly specify whitespace handling.
+
 ## Repository conventions
 
 These are implementation constraints from the repository's custom instructions and Accommodation Filtering skill, not additional Jira details:
