@@ -6,6 +6,8 @@ This repository implements accommodation search and filtering. The primary domai
 
 ## SDLC Workflow
 
+Repository-wide rules live in this file. File-scoped workflow guidance lives in [instructions/sdlc-workflow.instructions.md](instructions/sdlc-workflow.instructions.md). The complete stage contracts live in [agents/sdlc-orchestrator.agent.md](agents/sdlc-orchestrator.agent.md). Editing these configuration files alone does not authorize running the workflow.
+
 When implementing this project, follow these steps and keep the corresponding documents current:
 
 1. Requirements: `docs/requirements.md`

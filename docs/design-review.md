@@ -1,57 +1,78 @@
-# Design review
+# Design review — SC-01: clear Free Wi-Fi, retain Hotel
 
-## Scope and outcome
+## Scope, evidence, and outcome
 
-Reviewed [requirements.md](./requirements.md), [architecture.md](./architecture.md), the existing filter utility, service, callback-only panel, and unit and integration test sources. No production code was changed and no tests were run for this documentation review.
+This Stage 3 review is limited to the approved SC-01 change: start with Free Wi-Fi and Hotel active, clear only Free Wi-Fi, and reapply the remaining Hotel criterion to the original ordered accommodation list. Wi-Fi and non-Wi-Fi hotels must be returned in their original relative order; non-hotels must remain excluded.
 
-**Outcome: changes recommended; not approved for end-to-end implementation yet.** The filter utility and service provide a useful separation of concerns, but the result-set contract, UI integration, and data validation need decisions or verification before an end-to-end design can be finalized.
+Reviewed:
+
+- `docs/requirements.md`, `docs/architecture.md`, and the prior `docs/design-review.md`
+- `checkpoint.json` read-only for recorded decisions and scope
+- `src/utils/filter_utils.py`, `src/services/accommodation_service.py`, and `src/components/filter_panel.py`
+- `tests/unit/test_filter_utils.py` and `tests/integration/test_accommodation_search.py`
+- Applicable repository instructions and the Design Review skill
+- Repository filename/content searches for Playwright tests or configuration
+
+No production code, tests, requirements, checkpoint, or manual-test artifact was changed. Tests were not run. No behavior is claimed as implemented by this review. The checkpoint records approval for the revised requirements and SC-01 architecture; the requirements document itself still says the revision is awaiting approval (see DR-S3-02).
+
+**Outcome:** No blocker is established in the existing Python design or in its ability to implement SC-01. The behavior is directly supported by existing filtering semantics, but the specific transition lacks automated coverage. The review does not authorize implementation; await human design-review approval.
 
 ## Findings
 
-| ID | Severity | Evidence and impact | Disposition |
+| ID | Severity | Evidence and impact | Concrete disposition |
 |---|---|---|---|
-| DR-01 | Blocker | The architecture does not establish whether the supplied results are complete or paginated. Filtering a single page in memory can hide matching accommodations on other pages, contradicting the user goal. | Confirm result-set scope with the search/data owner. Apply local filtering only to a complete relevant result set; otherwise agree a source-side filtering contract before promising complete results. See the architecture's data-boundary safeguards. |
-| DR-02 | Major | `src/utils/filter_utils.py` returns `[]` for non-list results; invalid criteria lists normalize to empty, while `None` criteria can throw. The existing service forwards inputs directly, so invalid data can appear as no matches or remove an active filter. | Propose validation at the orchestration/data boundary and explicit error reporting, with successful empty results kept distinct. Preserve the utility's current behavior until a separately scoped behavior change is agreed and tested. |
-| DR-03 | Major | The Accommodation Filtering skill says to ignore values outside the supported option set, but the current utility accepts any non-empty value and the architecture does not specify where supported options are defined or validated. Unknown criteria can therefore yield no results. | Confirm the authoritative option set and unsupported-value behavior. Do not silently drop non-empty criteria without agreement; document the current mismatch and resolve it with targeted tests. |
-| DR-04 | Major | `FilterPanel` only invokes a callback; there is no rendered UI or controller. The service integration test calls the service directly, so it does not demonstrate selection changes, reset behavior, accessible controls, or user-visible results. | Specify the UI host and interaction contract before integration. Test selection, change and clearing against the original results, plus accessible labels, keyboard use and result/error announcements in the selected UI stack. |
-| DR-05 | Major | The diagram allows external acquisition, but does not state how overlapping requests interact with changed search criteria or how malformed records are handled. An older response could overwrite newer results, and incomplete records could be displayed or silently excluded. | If asynchronous acquisition is introduced, prevent stale responses from replacing current results and surface errors. Agree a record-validation policy with the data owner before implementing an adapter. |
-| DR-06 | Minor | The migrated Python tests cover property-type OR, exact non-substring matching and filtered-order preservation; integration tests cover the service and callback. Controller/data-boundary behavior is not yet implemented or covered. | Add focused tests for remaining cases when those behaviors are implemented or changed. |
-| DR-07 | Recommendation | The Python migration uses `str.lower()` in place of JavaScript `toLocaleLowerCase()`. Locale-sensitive matching may differ; Jira does not specify a locale or localization policy. | Confirm the target locale and comparison contract before changing normalization; test representative values once that policy is agreed. |
+| DR-S3-01 | Major | `filter_accommodations` applies the active criteria to the list supplied on each call and preserves input order. With only `propertyTypes: ["Hotel"]`, its current logic includes Wi-Fi and non-Wi-Fi hotels and excludes non-hotels. However, the unit tests do not exercise this SC-01 transition, and the integration test `test_callback_can_reapply_changed_and_cleared_filters_to_original_results` changes property types and then clears all; its data has no non-Wi-Fi hotel. A regression that retains stale Wi-Fi criteria or reapplies to the prior filtered result would therefore not be caught for SC-01. | At implementation, add exactly the planned two SC-01 automated cases: one unit case and one callback/service integration case. Each should cover the initial combined criteria and then only Hotel applied to the original ordered list, asserting the initial result, reappearance/order of non-Wi-Fi hotels, and exclusion of a non-hotel. Do not add another scenario or exceed the two planned cases (four is the absolute suite-change maximum); leave existing regression tests unchanged. |
+| DR-S3-02 | Minor | The read-only checkpoint records the revised requirements as approved (reviewed revision `05343EDA669DAEDAF14BD0128A76D6D65094CE2E3486878B0EAC7F7393F400F5`) and the SC-01 architecture as approved. In contrast, `docs/requirements.md` labels that revision “awaiting approval” and says prior approvals do not approve it. This makes the approval provenance contradictory in the reviewed artifacts, even though the checkpoint is the workflow decision record. | Do not alter the checkpoint or requirements in this review. Reconcile the requirements document’s status with the recorded decision in an authorized documentation update before relying on it as an implementation-stage approval record. This is an artifact consistency issue, not a defect in the filtering design. |
 
-## Design decisions and status
+## Design assessment
 
-**Existing repository conventions, already documented:** keep business filtering in pure utilities, keep external access behind services, use exact case-insensitive matching, combine amenities with AND and property types with OR, combine groups with AND, and preserve result order when no sort is requested.
+### Scope and component boundaries
 
-**Proposed review dispositions, not stakeholder-approved:** validate data at the external/orchestration boundary, distinguish errors from empty results, guard asynchronous results against stale responses, and require a complete local result set or an agreed source-side filtering approach. These are reflected in [architecture.md](./architecture.md) as recommendations.
+The architecture confines SC-01 to the existing utility, service, and callback scaffold. `FilterPanel.handle_change` forwards the supplied criteria; it is not a state manager or rendered UI. `search_accommodations` delegates the supplied records and criteria; it does not fetch data. `filter_accommodations` contains the filtering logic. The caller supplies the complete remaining criteria and the original results after a change.
 
-**Awaiting agreement:** actual source and schema, pagination and completeness, supported options and invalid-input policy, UI host and interactions, accessibility standard, and locale policy. No stakeholder approval has been recorded in this review.
+This is the appropriate boundary for SC-01. No UI, controller, new production abstraction, external integration, or additional filter-clearing scenario is required. Reapplying Hotel to the old filtered output would be incorrect because removed non-Wi-Fi hotels could not reappear.
 
-## Review checklist
+### Correctness and data contract
 
-- [x] Requirements and existing filtering boundaries reviewed against the design.
-- [x] Component responsibilities and intended verification traced.
-- [ ] Result completeness, data contract, and invalid-input behavior agreed.
-- [ ] Rendered UI, accessibility, and integration behavior verified.
-- [ ] Performance validated using representative result sets.
-- [ ] Security of the eventual external integration and rendering verified.
+Static inspection shows the current utility:
 
-## Stage 3 — approved architecture and selected Free Wi-Fi/Hotel whitespace case
+- Returns `[]` for a non-list result set; raises `TypeError` for `criteria=None`; treats a non-mapping criteria value as empty criteria.
+- Uses trimmed, `str.lower()`-normalized exact string matches. Selected amenities combine with AND; property types combine with OR; the two groups combine with AND. Empty normalized groups are inactive.
+- Treats non-mapping records as empty mappings, and missing fields do not match active criteria. A nonempty unmatched criterion remains active and produces no match.
+- Builds a new result list in input order without modifying the supplied list or records.
 
-**Scope reviewed:** The approved architecture and requirements for the `Free Wi-Fi` amenity, `Hotel`
-property type, combined AND behavior, and the selected mixed-case/surrounding-whitespace record
-and criteria scenario. The existing pure utility and unit/integration sources listed above were
-rechecked. No source, test, checkpoint, or external file was changed; no tests were run.
+Those existing semantics support the selected transition without a production behavior change. Preserve them; this review does not propose a broader invalid-data contract.
 
-| ID | Severity | Evidence and impact | Disposition |
-|---|---|---|---|
-| DR-S3-01 | Major | `src/utils/filter_utils.py` trims and lowercases string values, so the selected implementation path appears capable of matching `"  FREE WI-FI  "` to `" Free Wi-Fi "` and `"  HOTEL "` to `" Hotel "`. However, `tests/unit/test_filter_utils.py` verifies case-insensitive matching without whitespace and does not cover whitespace in both criteria and record fields for a hotel that also fails the amenity or property-type side. The behavior required for the selected workflow is therefore not directly evidenced. | Add only a focused unit test, when implementation work resumes, for mixed case and surrounding whitespace in both filter criteria and record fields, retaining a positive hotel/Free Wi-Fi match and a negative case for each active filter. No implementation change is required by this review. |
+### Errors, security, performance, and accessibility
 
-**Existing unresolved risks (not resolved by this stage):** Complete/paginated result scope,
-the actual record and source contracts, malformed-record and invalid-criteria policy, supported
-option values, UI/accessibility integration, asynchronous stale responses, and locale-sensitive
-case behavior remain open as recorded by DR-01 through DR-07. In particular, DR-02 and DR-03
-describe risks that the selected whitespace case does not establish or change.
+The current scaffold is in-memory and has no data-fetch, persistence, logging, credential, or external-service boundary. No new security surface is introduced by the recommended scenario. Preserve current invalid/missing-data behavior; do not add an error channel or validation abstraction without a separately approved need.
 
-**What remains unverified:** Direct execution of the selected scenario, stakeholder agreement on
-whitespace handling because Jira does not specify it, the rendered UI and callback integration,
-complete result retrieval, and any external data contract or accessibility requirement.
+Filtering is a straightforward pass over the supplied records. No scale target or performance measurement is specified, so no optimization or quantitative claim is recommended. There is no rendered interface; UI accessibility is not applicable to this Python-only scope. If either a UI or external acquisition is proposed later, review its own accessibility, error, security, and performance contracts separately.
+
+### Testability and verification
+
+The utility can be tested directly with the before/after criteria, while the integration path can verify criteria forwarding through `FilterPanel`, service delegation, and reuse of the original list. Keep the suite unchanged except for the exactly two planned SC-01 cases (one unit, one integration); the broader four-case figure is a maximum, not a target.
+
+The implementation stage must document the SC-01 manual case with ordered input data, steps, expected before/after results, and **Not Run** until execution. Playwright tests/configuration: **Not Found / not applicable** in the repository search; do not invent browser or UI coverage.
+
+Automated tests were not run for this review. Manual execution, the two planned automated cases, and all runtime behavior remain unverified.
+
+## Disposition of the previous review
+
+- The prior concern about a controller/UI implication is resolved by the current SC-01 architecture: it now documents only the existing caller/callback, service, and utility path.
+- The prior request for tests of both independent clear directions and clear-all is superseded by the narrower approved scope. Only Free Wi-Fi clearing while retaining Hotel is in scope; do not add cases for clearing Hotel or for clear-all.
+- The prior normalization wording concern is resolved: architecture documents `str.lower()` normalization, not Unicode case-folding.
+- The unmatched-option behavior is settled by the requirements: unmatched nonempty values remain active. Preserve it.
+- Earlier conditional recommendations about future external hosts, UI, or asynchronous fetching do not establish current requirements and are not new findings for this scope.
+
+## Decision and remaining status
+
+**Blockers:** None identified for the approved SC-01 Python design.
+
+**Unresolved:** The requirements artifact’s approval-status wording conflicts with the checkpoint record (DR-S3-02). The SC-01 transition also still needs the two planned tests and implementation-stage manual documentation; this is a coverage/verification gap, not evidence that current filtering logic fails.
+
+No tests were executed and no implementation is approved by this document. Await human approval of this design review before advancing.
+
+## Current disposition
+
+The preceding assessment records Stage 3, not the current execution state. Human design and implementation approvals are recorded in `checkpoint.json`. DR-S3-01 was addressed by the two SC-01 tests, and DR-S3-02 by the authorized requirements-status correction. Code review was approved; Stage 7 test evidence is in [verification-report.md](./verification-report.md). Manual execution remains Not Run.

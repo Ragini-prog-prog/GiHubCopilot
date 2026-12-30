@@ -1,3 +1,4 @@
+from copy import deepcopy
 import unittest
 
 from src.utils.filter_utils import filter_accommodations
@@ -106,6 +107,41 @@ class FilterAccommodationsTests(unittest.TestCase):
         self.assertEqual(
             records, [{"id": "a", "propertyType": "Hotel", "amenities": ["Free Wi-Fi"]}]
         )
+
+    def test_clear_free_wifi_retains_hotel_and_original_order(self):
+        accommodations = [
+            {"id": "hotel-no-wifi-1", "propertyType": "Hotel", "amenities": ["Pool"]},
+            {"id": "hotel-wifi-1", "propertyType": "Hotel", "amenities": ["Free Wi-Fi"]},
+            {"id": "apartment-wifi", "propertyType": "Apartment", "amenities": ["Free Wi-Fi"]},
+            {"id": "hotel-no-wifi-2", "propertyType": "Hotel", "amenities": []},
+            {"id": "hotel-wifi-2", "propertyType": "Hotel", "amenities": ["Free Wi-Fi"]},
+        ]
+        original_snapshot = deepcopy(accommodations)
+
+        initial_results = filter_accommodations(
+            accommodations,
+            {"amenities": ["Free Wi-Fi"], "propertyTypes": ["Hotel"]},
+        )
+        cleared_results = filter_accommodations(
+            accommodations,
+            {"amenities": [], "propertyTypes": ["Hotel"]},
+        )
+
+        self.assertEqual(
+            [item["id"] for item in initial_results],
+            ["hotel-wifi-1", "hotel-wifi-2"],
+        )
+        self.assertEqual(
+            [item["id"] for item in cleared_results],
+            [
+                "hotel-no-wifi-1",
+                "hotel-wifi-1",
+                "hotel-no-wifi-2",
+                "hotel-wifi-2",
+            ],
+        )
+        self.assertNotIn("apartment-wifi", [item["id"] for item in cleared_results])
+        self.assertEqual(accommodations, original_snapshot)
 
 
 if __name__ == "__main__":
