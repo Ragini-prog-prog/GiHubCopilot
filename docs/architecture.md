@@ -1,95 +1,88 @@
-# Architecture recommendation
+# Stage 2 — Architecture recommendation: SC-01
 
 ## Scope and status
 
-This recommendation addresses [EPMCDMETST-84196](https://jiraeu.epam.com/browse/EPMCDMETST-84196), as captured in [requirements.md](./requirements.md): filter accommodation search results by `Free Wi-Fi`, `Hotel`, and both together. Jira does not specify a UI framework, external API, or data source. This document proposes boundaries without defining those missing contracts.
+This recommendation is limited to **SC-01** from the approved requirements revision recorded in `checkpoint.json` at commit `c9883950a4e34d1c8dfab63aa1567495d3def831`: start with Free Wi-Fi and Hotel applied, clear only Free Wi-Fi, retain Hotel, and restore every matching hotel—including hotels without Wi-Fi—in its original relative order.
 
-The current scaffold already has a callback-only `FilterPanel`, a service that filters a supplied array, a pure filter utility, and module exports. It does **not** contain a rendered UI, a search orchestration component, or an external data source. The UI, orchestration, and any data-access service below are recommendations, not completed features.
+The existing Python utility, service, and callback are sufficient. The recommendation is to preserve them and verify the scenario through them; it does not propose production-code changes, a new state manager, UI, controller, or external integration. Other filter-clearing combinations and clear-all are not new scenarios in this scope.
 
-## Component diagram
+## Existing components and responsibilities
+
+| Component | Existing responsibility |
+|---|---|
+| `src/utils/filter_utils.py` — `filter_accommodations` | Purely selects from a supplied list. It trims strings and normalizes with `str.lower()`, uses exact matches, applies AND across selected amenities, OR across property types, and AND between groups. It returns retained records in input order without modifying the input. Empty criteria groups are inactive. |
+| `src/services/accommodation_service.py` — `search_accommodations` | Accepts supplied records and criteria and delegates to the utility. It does not fetch accommodation data. |
+| `src/components/filter_panel.py` — `FilterPanel.handle_change` | Forwards a criteria map to its callback. It has no rendered UI or filtering/state-management logic. |
+| Existing tests | Unit tests cover filter semantics and preservation behavior. Integration tests exercise the callback/service scaffold, combined filters, and changed/cleared criteria against original results. They do not currently cover this exact clear-Free-Wi-Fi/retain-Hotel case with a non-Wi-Fi hotel. |
+
+## Recommended components and boundaries
+
+Keep the existing solid-path components and their responsibilities unchanged. For this scenario, the caller invoking the callback supplies the complete current criteria and retains the original accommodation list for reapplication. The service remains the boundary for any future data access; none is needed or specified here. Business filtering remains exclusively in the pure utility.
 
 ```mermaid
 flowchart LR
-    Traveler[Traveler] --> UI[Filter controls and results UI<br/>proposed]
-    UI -->|criteria changes| Controller[Search controller<br/>proposed]
-    Controller -->|request search results| DataService[Accommodation data service<br/>proposed, if needed]
-    DataService -->|retrieve records| Source[External data source<br/>not specified]
-    DataService -->|records or error| Controller
-    Controller -->|records and criteria| SearchService[search_accommodations<br/>existing]
-    SearchService -->|delegate| Filter[filter_accommodations<br/>existing pure utility]
-    Filter -->|filtered records| SearchService
-    SearchService -->|filtered records| Controller
-    Controller -->|view state| UI
+    Caller[Existing caller / callback host<br/>holds original list and current criteria]
+    Panel[FilterPanel.handle_change<br/>existing callback]
+    Service[search_accommodations<br/>existing service]
+    Utility[filter_accommodations<br/>existing pure utility]
+
+    Caller -->|criteria change| Panel
+    Panel -->|complete criteria map| Service
+    Caller -->|original supplied list| Service
+    Service --> Utility
+    Utility -->|new ordered result list| Service
+    Service --> Caller
 ```
 
-The diagram shows the proposed acquisition path only if an external data source is needed. The current service accepts an array supplied by its caller; it does not fetch records.
+No controller, UI, data adapter, or external service is implied by the diagram. A future host or data source is outside SC-01 and requires a separately approved scope.
 
-## Components and responsibilities
+## SC-01 data flow
 
-| Component | Status | Responsibility |
-|---|---|---|
-| Filter controls and results UI | Proposed; `FilterPanel` currently only forwards criteria via a callback | Present filter choices and results, capture selections, and render state supplied by the controller. No fetching or business filtering. |
-| Search controller | Proposed | Coordinate the current result set and criteria, call the filtering service when either changes, and provide view state to the UI. Keep filtering and fetching outside components. |
-| Accommodation data service | Proposed only if external access is needed | Retrieve accommodation records and surface errors through a contract agreed with the actual data source. No source or API is assumed. |
-| `search_accommodations` | Existing: `src/services/accommodation_service.py` | Accept an accommodation list and criteria and delegate to the filter utility. It currently does not fetch data. |
-| `filter_accommodations` | Existing: `src/utils/filter_utils.py` | Purely filter supplied records by normalized criteria, retaining input order. |
-| `src/__init__.py` | Existing | Export the current scaffold's public Python modules. Extend exports only if needed by the eventual integration. |
+1. The caller starts with the original ordered accommodation list and criteria containing `amenities: ["Free Wi-Fi"]` and `propertyTypes: ["Hotel"]`.
+2. The callback path supplies that complete criteria map to the existing service, which delegates to the utility. Both groups are active, so only matching hotels appear.
+3. Clearing Free Wi-Fi removes only the amenity criterion; the current map retains `propertyTypes: ["Hotel"]`.
+4. The caller reapplies that map to the **original list**, not to the previously filtered output. The utility returns every Hotel in the original relative order, including hotels without Wi-Fi; non-hotels remain excluded.
+5. The utility returns a new list and leaves the original list and records unchanged.
 
-## Data flow
+This behavior reuses existing matching and ordering rules; it does not add sorting, fetching, or new filter semantics.
 
-1. A caller supplies the initial accommodation result set; if the real system fetches it externally, a data service obtains it and returns either records or an error to the controller.
-2. The UI sends selected criteria to the controller. The existing callback-only `FilterPanel` is a possible entry point, not a complete UI.
-3. Once the relevant result set is confirmed complete and valid, the controller passes the original result set and current criteria to `search_accommodations`, which delegates to `filter_accommodations`. Recompute from the original set when selections change, rather than filtering previously filtered results.
-4. The utility returns matching records without mutating the input. The controller supplies the filtered result set and relevant state to the UI.
-5. Render a successful empty result separately from data-access errors. Exact empty, loading, and error interactions and copy require product decisions.
+## Technology choices and rationale
 
-The existing utility expects a list of records with an `amenities` list and `propertyType` string, and criteria with `amenities` and `propertyTypes` lists. These are **local scaffold shapes**, not a confirmed external API contract. Its current normalization trims strings and uses Python's Unicode lowercase operation; valid criteria use exact normalized matching. This is not locale-aware and may differ from the former JavaScript implementation in some locales. Multiple amenities use AND, property types use OR, and the two groups use AND. Empty criteria leave the result set unfiltered.
+- **Existing Python functions and service:** Already provide the required in-memory path without introducing a framework, dependency, or new contract.
+- **Python standard-library `unittest`:** Existing unit and integration suites use it; the planned verification fits the repository's established approach.
+- **Mermaid:** Documents the existing component path without implying infrastructure.
 
-For the user-selected Free Wi-Fi/Hotel regression scenario, retain this existing normalization in the pure utility; no new component or production behavior is proposed. Add focused unit coverage for case and surrounding whitespace in criteria and record fields, including records that fail one of the two active filters. Jira does not explicitly require whitespace handling.
+For implementation, plan exactly **two** new automated cases total: one unit case for the utility behavior and one callback/service integration case for the SC-01 transition. Both must verify the initial combined-filter result and the result after clearing only Free Wi-Fi, including ordered Wi-Fi and non-Wi-Fi hotels and exclusion of a non-hotel. The approved budget is two planned cases and no more than four total across unit and integration; existing regression tests remain unchanged and do not consume this budget. No tests are run as part of this architecture-only update.
 
-## Technology choices and alternatives
+During implementation, document SC-01 in `docs/manual-test-cases.md` with the requirements reference, prerequisites, concrete ordered Python data, numbered scaffold steps, expected results before and after clearing, and **Not Run** status until actually executed. Repository filename search found no Playwright tests or configuration; report **Not Found / not applicable** and do not invent UI steps or coverage.
 
-- **Python modules:** use framework-neutral application modules and avoid adding a framework before the UI host is known. The Jira MCP launcher remains a separate Node.js ES module.
-- **Pure in-memory filtering:** retain the existing utility for a complete relevant result set. It is straightforward to test and does not require network calls when criteria change. Confirm completeness with the data owner before relying on local filtering: one page may omit matches. For incomplete or large datasets, agree a source-side filtering contract and measure real workloads before selecting an approach.
-- **Service boundary for external access:** add an adapter only when a real data source is identified. Do not have UI components perform network requests.
-- **Python `unittest`:** use the standard library for unit and service integration tests. Add Python Playwright UI tests once a real UI exists.
+## Requirements traceability
 
-## Requirement traceability and verification
+| Approved input | Architectural response |
+|---|---|
+| SC-01; FR-03 | Begin with Free Wi-Fi and Hotel together through the existing callback/service/utility path. |
+| FR-04; NFR-02; NFR-03 | Remove only the amenity from the complete criteria map, retain Hotel, and reapply against original input. Existing utility semantics yield all matching hotels in stable order, including non-Wi-Fi hotels. |
+| FR-06 | Use only the existing Python utility, service, and callback scaffold; no rendered UI or external integration. |
+| FR-07, FR-08; NFR-01, NFR-04, NFR-05 | Preserve empty-result, unmatched/missing-data, exact normalized matching, nonmutation, and validation behavior; do not change unrelated filter semantics. |
+| NFR-06, NFR-07, NFR-08; V-01, V-02 | Introduce no quantitative target or secret-bearing contract; UI accessibility is not applicable. Keep the two-case automated budget and implementation-stage manual-case requirements above. |
 
-| Requirement | Architectural support | Verification intent |
-|---|---|---|
-| `Free Wi-Fi` filter | Controller supplies amenity criteria to the pure utility. | Unit test matching and non-matching records. |
-| `Hotel` filter | Controller supplies property-type criteria to the pure utility. | Unit test matching and non-matching records. |
-| Both filters | Utility combines amenity and property-type groups with AND. | Unit and workflow integration tests for matching both. |
-| Selected whitespace and case regression | Existing normalization applies to criteria and record fields before exact matching. | Unit test for combined Free Wi-Fi/Hotel matching, including nonmatches. |
-| Repository matching and combination conventions | Utility performs case-insensitive exact matching, amenity AND, and property-type OR. | Unit tests for casing and multiple selections; verify preserved input order. |
-| Existing behavior | Filtering accepts empty criteria and reuses the supplied result set. | Unit and integration tests for no active filters. |
+## Alternatives and trade-offs
 
-The Python tests cover the two individual filters, combination, case-insensitive matching, no active filters, exact matching, property-type OR, and some invalid input behavior, plus a service integration test. These tests are not evidence that a rendered UI or external integration works.
+- **Add a controller or state manager:** Not selected; the current caller/callback can submit the retained Hotel criterion and the original list, and no new state owner is required by SC-01.
+- **Filter the previous output after clearing:** Not selected; this would permanently exclude hotels removed by the Wi-Fi filter. Reapplying to original input satisfies FR-04.
+- **Add UI, browser testing, or external data access:** Deferred; none exists in the scaffold or is in scope. No API contract or infrastructure is inferred.
 
-## Design-review safeguards
+## Assumptions, risks, and open decisions
 
-The following are recommendations from [design-review.md](./design-review.md), not implemented guarantees or stakeholder-approved contracts:
+- **Assumption:** The caller can retain the original supplied result list and submit the complete current criteria after the change, as demonstrated by the existing callback/service test pattern.
+- **Risk:** Reusing the prior filtered result as input would prevent non-Wi-Fi hotels from reappearing. Mitigation is the original-list data flow and SC-01 assertions for both Wi-Fi and non-Wi-Fi hotels in order.
+- **Risk:** Changing the existing utility's validation or matching semantics could affect unrelated callers. Mitigation is to make no production change and retain the existing regression suite.
+- **Open decisions:** None for SC-01's Python scaffold. Data-source completeness, any future UI/state mechanism, and associated accessibility requirements remain out of scope and require future approval.
 
-- Confirm whether acquisition returns the complete relevant result set before using in-memory filtering for the whole search. If it does not, agree filtering and pagination behavior with the data owner.
-- Validate result and criteria shapes at the future orchestration/data boundary and explicitly surface invalid data or acquisition failures; do not treat them as successful empty results. The existing utility and service behavior remains unchanged until a separate, tested behavior change is approved.
-- When asynchronous retrieval is introduced, ensure older responses cannot overwrite results for a newer search. Agree a policy for malformed individual records with the data owner.
-- The Accommodation Filtering skill calls for ignoring unsupported option values, but the current utility does not check non-empty values against a supported set. Confirm the authoritative option set and desired invalid-value behavior before changing it; do not silently drop non-empty criteria without agreement.
-- Define the UI integration and add end-to-end interaction and accessibility verification when a UI host is chosen. Add focused tests for exact matching, multiple property types, ordering, and boundary failures as those behaviors are implemented or changed.
+## Security and accessibility
 
-## Security, accessibility, and reliability
+This scenario adds no data source, persistence, logging, credentials, or secret-bearing data. Preserve safe handling of records and criteria; do not expose secrets in documentation or output. There is no rendered interface, so UI accessibility is not applicable to this scope. Any future UI must be separately designed and reviewed for accessibility.
 
-- Treat external accommodation data as untrusted; render text safely and keep credentials out of UI code and source control. The eventual data service must enforce its own authentication and transport requirements.
-- Use accessible labels and keyboard-operable controls, and communicate result changes and errors accessibly in the eventual UI. The required accessibility standard and exact interaction remain open.
-- Surface data-access failures rather than presenting them as successful empty results. The existing utility returns an empty array for a non-array input; handling and validation at the future data boundary require an explicit design decision.
-- Preserve result order and avoid hidden network requests when changing criteria. Test performance with representative data before choosing a larger-scale approach.
+## Current verification status
 
-## Open decisions
-
-- What is the actual data source, record contract, and owner of search-result retrieval?
-- Which UI framework and controller integration are appropriate for the host application?
-- What should filter controls, empty and error states, persistence, and accessibility conformance look like?
-- Are additional amenity or property-type options required? The Jira issue confirms only `Free Wi-Fi` and `Hotel`.
-- How large and paginated are result sets, and should filtering eventually happen at the data source?
-- What supported option set and invalid-criteria and malformed-record policies should apply?
-- Which locale and case-comparison behavior should be used across runtimes?
+The component and test inventory above records the Stage 2 baseline. SC-01 now has one added unit case and one added callback/service integration case; focused 2/2 and full-suite 18/18 passed in Stage 7. See [verification report](./verification-report.md) for actual commands and limitations. No production component was changed.

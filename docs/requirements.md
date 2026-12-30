@@ -1,4 +1,4 @@
-# Requirements — revised draft awaiting approval
+# Requirements — approved revision
 
 ## Source and provenance
 
@@ -6,7 +6,7 @@
 - **Summary:** Enable travelers to efficiently find preferred accommodations by filtering search results based on amenities and property types.
 - **User story:** As a traveler, I want to filter accommodation search results by amenities (Free Wi-Fi) and property type (Hotel), so that I can quickly find properties matching my preferences.
 - **Source verification:** The orchestrator reports directly retrieving the issue with `jira_get_issue`. This requirements stage did not independently retrieve it. Jira provides no detailed acceptance criteria or non-functional requirements.
-- **Approval:** This revised draft is not approved. Prior approvals relate to an older scope and do not approve this revision.
+- **Approval:** This revision is approved for the SC-01 scope. The recorded workflow decision is in `checkpoint.json`; approval does not expand the selected scope.
 
 ## Selected scope
 
@@ -82,4 +82,4 @@ These criteria operationalize SC-01 and the confirmed constraints; they are not 
 - The original results are the input supplied before filtering; reapplication uses that input, not a new data fetch.
 - No unresolved material question has been identified from the confirmed scope. Escalate newly discovered ambiguities rather than assuming behavior.
 
-**Awaiting explicit human approval of this revised requirements draft.** No commit, push, PR, checkpoint change, test execution or later-stage work is authorized by this draft.
+**Approved requirements input for SC-01.** Implementation work is limited to the approved implementation plan; this status correction does not change requirement semantics.
